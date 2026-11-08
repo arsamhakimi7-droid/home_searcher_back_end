@@ -30,7 +30,28 @@ async def lifespan(_: FastAPI):
     yield
 
 
-app = FastAPI(title="HomeFind API", version="1.0.0", lifespan=lifespan)
+app = FastAPI(
+    title="HomeFind API",
+    version="1.0.0",
+    description=(
+        "REST API for property search, saved homes, agents, neighborhoods, and mortgage estimates.\n\n"
+        "All API routes are under `/api`. Start with `GET /api/health`, then explore the groups below. "
+        "Register or log in with `/api/auth/register` or `/api/auth/login` to receive a JWT. "
+        "For protected endpoints, click **Authorize** and enter the token as `Bearer <token>`. "
+        "Property search and agent contact also work without authentication.\n\n"
+        "Mortgage rates and pre-approval results are estimates, not lender offers or decisions."
+    ),
+    openapi_tags=[
+        {"name": "misc", "description": "Health check and email subscription."},
+        {"name": "auth", "description": "Create an account, obtain a JWT, and inspect the signed-in user."},
+        {"name": "properties", "description": "Search, filter, and discover property listings."},
+        {"name": "favorites", "description": "Manage saved properties. Requires a Bearer token."},
+        {"name": "agents", "description": "Browse agents and submit contact inquiries."},
+        {"name": "neighborhoods", "description": "Search neighborhood profiles and statistics."},
+        {"name": "mortgage", "description": "View illustrative rates and calculate affordability or payments."},
+    ],
+    lifespan=lifespan,
+)
 
 app.add_middleware(
     CORSMiddleware,

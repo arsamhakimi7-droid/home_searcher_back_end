@@ -9,12 +9,12 @@ from ..schemas import Message, SubscribeIn
 router = APIRouter(tags=["misc"])
 
 
-@router.get("/health", response_model=Message)
+@router.get("/health", response_model=Message, summary="Check API health")
 def health():
     return Message(detail="ok")
 
 
-@router.post("/subscribe", response_model=Message, status_code=status.HTTP_201_CREATED)
+@router.post("/subscribe", response_model=Message, status_code=status.HTTP_201_CREATED, summary="Subscribe to listing alerts")
 def subscribe(body: SubscribeIn, db: Session = Depends(get_db)):
     """Idempotent email capture for listing alerts / app launch."""
     email = body.email.lower()

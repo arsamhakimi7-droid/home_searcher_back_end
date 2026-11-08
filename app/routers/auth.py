@@ -14,7 +14,7 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 _DUMMY_HASH = hash_password("not-a-real-password")
 
 
-@router.post("/register", response_model=TokenOut, status_code=status.HTTP_201_CREATED)
+@router.post("/register", response_model=TokenOut, status_code=status.HTTP_201_CREATED, summary="Register an account")
 def register(body: RegisterIn, db: Session = Depends(get_db)):
     email = body.email.lower()
     if db.scalar(select(User).where(func.lower(User.email) == email)):
@@ -25,7 +25,7 @@ def register(body: RegisterIn, db: Session = Depends(get_db)):
     return TokenOut(access_token=create_access_token(user.id), user=UserOut.model_validate(user))
 
 
-@router.post("/login", response_model=TokenOut)
+@router.post("/login", response_model=TokenOut, summary="Log in and get a JWT")
 def login(body: LoginIn, db: Session = Depends(get_db)):
     user = db.scalar(select(User).where(func.lower(User.email) == body.email.lower()))
     ok = verify_password(body.password, user.password_hash if user else _DUMMY_HASH)
@@ -34,6 +34,6 @@ def login(body: LoginIn, db: Session = Depends(get_db)):
     return TokenOut(access_token=create_access_token(user.id), user=UserOut.model_validate(user))
 
 
-@router.get("/me", response_model=UserOut)
+@router.get("/me", response_model=UserOut, summary="Get the current user")
 def me(user: User = Depends(get_current_user)):
     return user

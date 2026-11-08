@@ -16,12 +16,12 @@ router = APIRouter(prefix="/mortgage", tags=["mortgage"])
 RATE_NOTE = "Illustrative rates for estimation only. Actual rates depend on lender, credit and market."
 
 
-@router.get("/rates", response_model=RatesOut)
+@router.get("/rates", response_model=RatesOut, summary="Get illustrative mortgage rates")
 def rates():
     return RatesOut(rates=[RateOut(product=k, rate=v) for k, v in settings.rates.items()], note=RATE_NOTE)
 
 
-@router.post("/calculate", response_model=MortgageCalcOut)
+@router.post("/calculate", response_model=MortgageCalcOut, summary="Calculate a monthly mortgage payment")
 def calculate(body: MortgageCalcIn):
     if body.down_payment is not None:
         down = body.down_payment
@@ -55,12 +55,12 @@ def _affordability(body: AffordabilityIn) -> AffordabilityOut:
     return AffordabilityOut(**r, rate_used=rate, estimated_monthly_payment=round(pi, 2))
 
 
-@router.post("/affordability", response_model=AffordabilityOut)
+@router.post("/affordability", response_model=AffordabilityOut, summary="Estimate an affordable home price")
 def affordability(body: AffordabilityIn):
     return _affordability(body)
 
 
-@router.post("/pre-approval", response_model=PreApprovalOut, status_code=201)
+@router.post("/pre-approval", response_model=PreApprovalOut, status_code=201, summary="Request a pre-approval estimate")
 def pre_approval(body: PreApprovalIn, db: Session = Depends(get_db), user: User | None = Depends(get_optional_user)):
     """Records the request and returns an instant *estimate*. This is not a lender's pre-approval."""
     est = _affordability(body)

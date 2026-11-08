@@ -26,7 +26,7 @@ SORTS = {
 }
 
 
-@router.get("/properties", response_model=PropertyPage)
+@router.get("/properties", response_model=PropertyPage, summary="Search properties")
 def search_properties(
     q: str | None = Query(None, max_length=120, description="Address, city, state or ZIP"),
     listing_type: Literal["buy", "rent", "sold"] | None = None,
@@ -81,7 +81,7 @@ def search_properties(
     )
 
 
-@router.get("/properties/trending", response_model=list[PropertyOut])
+@router.get("/properties/trending", response_model=list[PropertyOut], summary="List trending properties")
 def trending(limit: int = Query(4, ge=1, le=20), db: Session = Depends(get_db), user: User | None = Depends(get_optional_user)):
     rows = db.scalars(
         select(Property).options(with_relations())
@@ -92,7 +92,7 @@ def trending(limit: int = Query(4, ge=1, le=20), db: Session = Depends(get_db), 
     return [to_property_out(p, fav) for p in rows]
 
 
-@router.get("/properties/recommended", response_model=list[PropertyOut])
+@router.get("/properties/recommended", response_model=list[PropertyOut], summary="Get recommended properties")
 def recommended(limit: int = Query(4, ge=1, le=20), db: Session = Depends(get_db), user: User | None = Depends(get_optional_user)):
     """Personalised when the user has favourites (similar price band / same cities); curated otherwise."""
     fav_ids = favorite_ids_for(db, user)
@@ -114,7 +114,7 @@ def recommended(limit: int = Query(4, ge=1, le=20), db: Session = Depends(get_db
     return [to_property_out(p, fav_ids) for p in curated[:limit]]
 
 
-@router.get("/properties/categories", response_model=list[CategoryOut])
+@router.get("/properties/categories", response_model=list[CategoryOut], summary="List property categories")
 def categories(db: Session = Depends(get_db)):
     out = []
     for c in CATEGORIES:
@@ -123,7 +123,7 @@ def categories(db: Session = Depends(get_db)):
     return out
 
 
-@router.get("/properties/suggestions", response_model=list[SuggestionOut])
+@router.get("/properties/suggestions", response_model=list[SuggestionOut], summary="Suggest search locations")
 def suggestions(q: str = Query(..., min_length=1, max_length=60), db: Session = Depends(get_db)):
     """Autocomplete for the hero search box."""
     pat = f"%{escape_like(q.strip().lower())}%"
@@ -146,7 +146,7 @@ def suggestions(q: str = Query(..., min_length=1, max_length=60), db: Session = 
     return out[:8]
 
 
-@router.get("/properties/{property_id}", response_model=PropertyOut)
+@router.get("/properties/{property_id}", response_model=PropertyOut, summary="Get a property")
 def get_property(property_id: int, db: Session = Depends(get_db), user: User | None = Depends(get_optional_user)):
     p = db.scalar(select(Property).options(with_relations()).where(Property.id == property_id))
     if not p:

@@ -22,7 +22,7 @@ def _out(n: Neighborhood) -> NeighborhoodOut:
     )
 
 
-@router.get("", response_model=list[NeighborhoodOut])
+@router.get("", response_model=list[NeighborhoodOut], summary="Search neighborhoods")
 def list_neighborhoods(
     q: str | None = Query(None, max_length=80, description="City, neighborhood name or ZIP"),
     limit: int = Query(10, ge=1, le=50),
@@ -42,7 +42,7 @@ def list_neighborhoods(
     return [_out(n) for n in db.scalars(stmt.order_by(Neighborhood.id).limit(limit))]
 
 
-@router.get("/{zip_code}", response_model=NeighborhoodOut)
+@router.get("/{zip_code}", response_model=NeighborhoodOut, summary="Get a neighborhood by ZIP code")
 def get_neighborhood(zip_code: str, db: Session = Depends(get_db)):
     n = db.scalar(select(Neighborhood).where(Neighborhood.zip_code == zip_code))
     if not n:

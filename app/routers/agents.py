@@ -10,14 +10,14 @@ from ..schemas import AgentOut, ContactAgentIn, LeadOut
 router = APIRouter(prefix="/agents", tags=["agents"])
 
 
-@router.get("", response_model=list[AgentOut])
+@router.get("", response_model=list[AgentOut], summary="List agents")
 def list_agents(limit: int = Query(8, ge=1, le=50), db: Session = Depends(get_db)):
     return db.scalars(
         select(Agent).order_by(Agent.rating.desc(), Agent.recent_sales.desc(), Agent.id).limit(limit)
     ).all()
 
 
-@router.get("/{agent_id}", response_model=AgentOut)
+@router.get("/{agent_id}", response_model=AgentOut, summary="Get an agent")
 def get_agent(agent_id: int, db: Session = Depends(get_db)):
     agent = db.get(Agent, agent_id)
     if not agent:
@@ -25,7 +25,7 @@ def get_agent(agent_id: int, db: Session = Depends(get_db)):
     return agent
 
 
-@router.post("/{agent_id}/contact", response_model=LeadOut, status_code=status.HTTP_201_CREATED)
+@router.post("/{agent_id}/contact", response_model=LeadOut, status_code=status.HTTP_201_CREATED, summary="Contact an agent")
 def contact_agent(
     agent_id: int,
     body: ContactAgentIn,
