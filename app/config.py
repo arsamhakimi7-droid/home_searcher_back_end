@@ -48,6 +48,13 @@ class Settings:
             "FHA 30-year fixed": float(os.getenv("RATE_FHA_30Y", "6.10")),
         }
     )
+    geocoding_provider: str = os.getenv("GEOCODING_PROVIDER", "nominatim")
+    geocoding_url: str = os.getenv("NOMINATIM_URL", "https://nominatim.openstreetmap.org/search")
+    geocoding_api_key: str = os.getenv("GEOCODING_API_KEY", "")
+    geocoding_user_agent: str = os.getenv("GEOCODING_USER_AGENT", "HomeFind/1.0 (property geocoding)")
+    geocoding_timeout: float = float(os.getenv("GEOCODING_TIMEOUT", "20"))
+    geocoding_retries: int = int(os.getenv("GEOCODING_RETRIES", "3"))
+    geocoding_rate_limit_seconds: float = float(os.getenv("GEOCODING_RATE_LIMIT_SECONDS", "1.0"))
     jwt_algorithm: str = "HS256"
 
 

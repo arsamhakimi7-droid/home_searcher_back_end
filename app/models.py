@@ -84,6 +84,16 @@ class Property(Base):
     agent_id: Mapped[int | None] = mapped_column(ForeignKey("agents.id"), nullable=True)
     neighborhood_id: Mapped[int | None] = mapped_column(ForeignKey("neighborhoods.id"), nullable=True)
 
+    latitude: Mapped[float | None] = mapped_column(Float, nullable=True, index=True)
+    longitude: Mapped[float | None] = mapped_column(Float, nullable=True, index=True)
+    utm_zone: Mapped[int | None] = mapped_column(Integer, nullable=True, index=True)
+    utm_easting: Mapped[float | None] = mapped_column(Float, nullable=True, index=True)
+    utm_northing: Mapped[float | None] = mapped_column(Float, nullable=True, index=True)
+    utm_hemisphere: Mapped[str | None] = mapped_column(String(1), nullable=True, index=True)
+    geocoding_status: Mapped[str | None] = mapped_column(String(20), nullable=True, index=True)
+    geocoding_accuracy: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    geocoded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
     agent: Mapped[Agent | None] = relationship()
     neighborhood: Mapped[Neighborhood | None] = relationship(back_populates="properties")
 

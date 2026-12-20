@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from ..database import get_db
 from ..deps import get_optional_user
 from ..models import Favorite, Property, User
+from ..coordinates import haversine_miles, validate_lat_lon
 from ..schemas import CategoryOut, PropertyOut, PropertyPage, SuggestionOut
 from ..services import (
     CATEGORIES, CATEGORY_KEYS, category_clause, escape_like, favorite_ids_for,
@@ -36,6 +37,18 @@ def search_properties(
     beds: int | None = Query(None, ge=0, le=20, description="Minimum bedrooms"),
     baths: float | None = Query(None, ge=0, le=20, description="Minimum bathrooms"),
     home_type: str | None = Query(None, description="Comma separated: house,condo,townhouse,multi-family"),
+    city: str | None = Query(None, max_length=120),
+    state: str | None = Query(None, min_length=2, max_length=2),
+    zip_code: str | None = Query(None, max_length=10),
+    utm_zone: int | None = Query(None, ge=1, le=60),
+    utm_hemisphere: Literal["N", "S"] | None = None,
+    utm_min_easting: float | None = Query(None, ge=0),
+    utm_max_easting: float | None = Query(None, ge=0),
+    utm_min_northing: float | None = Query(None, ge=0),
+    utm_max_northing: float | None = Query(None, ge=0),
+    center_latitude: float | None = Query(None, ge=-90, le=90),
+    center_longitude: float | None = Query(None, ge=-180, le=180),
+    radius_miles: float | None = Query(None, gt=0, le=5000),
     sort: Literal["newest", "price_asc", "price_desc", "sqft_desc"] = "newest",
     page: int = Query(1, ge=1),
     page_size: int = Query(12, ge=1, le=50),
@@ -47,11 +60,35 @@ def search_properties(
     if min_price is not None and max_price is not None and min_price > max_price:
         raise HTTPException(422, "min_price cannot be greater than max_price")
 
+    bbox_values = (utm_min_easting, utm_max_easting, utm_min_northing, utm_max_northing)
+    if any(v is not None for v in bbox_values) or utm_zone is not None or utm_hemisphere is not None:
+        if utm_zone is None or utm_hemisphere is None or any(v is None for v in bbox_values):
+            raise HTTPException(422, "UTM bounding box requires zone, hemisphere, both easting bounds, and both northing bounds")
+        if utm_min_easting > utm_max_easting:
+            raise HTTPException(422, "utm_min_easting cannot be greater than utm_max_easting")
+        if utm_min_northing > utm_max_northing:
+            raise HTTPException(422, "utm_min_northing cannot be greater than utm_max_northing")
+
+    radius_values = (center_latitude, center_longitude, radius_miles)
+    if any(v is not None for v in radius_values):
+        if any(v is None for v in radius_values):
+            raise HTTPException(422, "Radius search requires center_latitude, center_longitude, and radius_miles")
+        try:
+            validate_lat_lon(center_latitude, center_longitude)
+        except ValueError as exc:
+            raise HTTPException(422, str(exc))
+
     conds = []
     if q and (clause := text_search_clause(q)) is not None:
         conds.append(clause)
     if listing_type:
         conds.append(Property.listing_type == listing_type)
+    if city:
+        conds.append(func.lower(Property.city) == city.strip().lower())
+    if state:
+        conds.append(func.upper(Property.state) == state.upper())
+    if zip_code:
+        conds.append(Property.zip_code == zip_code.strip())
     if category:
         conds.append(category_clause(category))
     if min_price is not None:
@@ -68,11 +105,45 @@ def search_properties(
             raise HTTPException(422, f"home_type must be any of {sorted(HOME_TYPES)}")
         conds.append(Property.home_type.in_(types))
 
-    total = db.scalar(select(func.count()).select_from(Property).where(*conds)) or 0
-    rows = db.scalars(
-        select(Property).options(with_relations()).where(*conds)
-        .order_by(*SORTS[sort]).offset((page - 1) * page_size).limit(page_size)
-    ).all()
+    if utm_zone is not None:
+        conds.extend([
+            Property.utm_zone == utm_zone,
+            Property.utm_hemisphere == utm_hemisphere,
+            Property.utm_easting >= utm_min_easting,
+            Property.utm_easting <= utm_max_easting,
+            Property.utm_northing >= utm_min_northing,
+            Property.utm_northing <= utm_max_northing,
+        ])
+
+    if all(v is not None for v in radius_values):
+        degree_radius = radius_miles / 69.0
+        conds.extend([
+            Property.latitude.is_not(None),
+            Property.longitude.is_not(None),
+            Property.latitude >= center_latitude - degree_radius,
+            Property.latitude <= center_latitude + degree_radius,
+            Property.longitude >= center_longitude - degree_radius,
+            Property.longitude <= center_longitude + degree_radius,
+        ])
+
+    if all(v is not None for v in radius_values):
+        candidates = db.scalars(
+            select(Property).options(with_relations()).where(*conds)
+            .order_by(*SORTS[sort])
+        ).all()
+        matched = [
+            p for p in candidates
+            if p.latitude is not None and p.longitude is not None
+            and haversine_miles(center_latitude, center_longitude, p.latitude, p.longitude) <= radius_miles
+        ]
+        total = len(matched)
+        rows = matched[(page - 1) * page_size:(page - 1) * page_size + page_size]
+    else:
+        total = db.scalar(select(func.count()).select_from(Property).where(*conds)) or 0
+        rows = db.scalars(
+            select(Property).options(with_relations()).where(*conds)
+            .order_by(*SORTS[sort]).offset((page - 1) * page_size).limit(page_size)
+        ).all()
     fav = favorite_ids_for(db, user)
     return PropertyPage(
         items=[to_property_out(p, fav) for p in rows],

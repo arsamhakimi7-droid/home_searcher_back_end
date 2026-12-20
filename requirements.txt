@@ -3,5 +3,6 @@ uvicorn[standard]>=0.30
 sqlalchemy>=2.0,<2.1
 pydantic[email]>=2.7
 PyJWT>=2.8
-httpx>=0.27          # used by the test client
+httpx>=0.27          # used by the test client and geocoding provider
 pytest>=8.0
+pyproj>=3.6,<4.0

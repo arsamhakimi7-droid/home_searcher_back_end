@@ -23,6 +23,8 @@ DIST = Path(_dist_env).expanduser().resolve() if _dist_env else None
 async def lifespan(_: FastAPI):
     if settings.secret_key == DEV_SECRET:
         logging.getLogger("uvicorn.error").warning("Using the insecure development SECRET_KEY. Set SECRET_KEY in production.")
+    from .migrations import ensure_coordinate_columns
+    ensure_coordinate_columns(engine)
     Base.metadata.create_all(engine)
     if settings.seed_on_startup:
         with SessionLocal() as db:

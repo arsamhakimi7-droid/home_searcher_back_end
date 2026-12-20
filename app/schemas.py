@@ -74,6 +74,14 @@ class PropertyOut(BaseModel):
     badge: Badge | None
     est_monthly: int | None          # only for sale listings
     is_favorite: bool = False
+    latitude: float | None = None
+    longitude: float | None = None
+    utm_zone: int | None = None
+    utm_easting: float | None = None
+    utm_northing: float | None = None
+    utm_hemisphere: Literal["N", "S"] | None = None
+    geocoding_status: str | None = None
+    geocoding_accuracy: str | None = None
     agent: AgentBrief | None = None
 
 

@@ -91,6 +91,14 @@ def to_property_out(p: Property, favorite_ids: set[int] | None = None) -> Proper
         badge=badge_for(p),
         est_monthly=est,
         is_favorite=bool(favorite_ids and p.id in favorite_ids),
+        latitude=p.latitude,
+        longitude=p.longitude,
+        utm_zone=p.utm_zone,
+        utm_easting=p.utm_easting,
+        utm_northing=p.utm_northing,
+        utm_hemisphere=p.utm_hemisphere,
+        geocoding_status=p.geocoding_status,
+        geocoding_accuracy=p.geocoding_accuracy,
         agent=AgentBrief.model_validate(p.agent) if p.agent else None,
     )
 
